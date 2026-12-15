@@ -430,7 +430,7 @@ def color_temperatura(temperatura):
     Devuelve el color de la barra segun la temperatura media
 
     Parametros:
-        temperatura (float): Temperatura media en grados Celsius
+        temperatura (float): Temperatura media en grados Cel
 
     Devuelve:
         str: Nombre del color para matplotlib
@@ -448,7 +448,7 @@ def color_temperatura(temperatura):
 def grafico_comparativo(ciudades):
     """
     Crea un grafico de barras con la temperatura media semanal de cada ciudad
-    ordenada segun el ranking y lo guarda en comparativa.pngs
+    ordenada segun el ranking y lo guarda en comparativa.png
 
     Parametros:
         ciudades (list): Lista de fichas de ciudades
