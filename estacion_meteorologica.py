@@ -81,3 +81,68 @@ def combinar_ciudades(ciudades_iniciales, ciudades_extra, max_ciudades):
             lista_final.append(ciudad)
             ya_presentes.append(ciudad)
     return lista_final
+
+def buscar_ciudad(nombre):
+    """
+    Localizamos una ciudad en el servicio de geocoding
+
+    Parametros: 
+        nombre(str):Nombre de la ciudad que se quiere buscar
+    
+    Devuelve:
+        Dict: El primer diccionario de resultados si existe la ciudad
+        NOne: si no encuentra, el codigo HTTP no es 200 o falla la conexion
+    """
+
+    parametros = {
+        "name": nombre,
+        "count": 1,
+        "languaje": "es",
+    }
+
+    try:
+        respuesta = requests.get(URL_GEOCODING, params=parametros, timeout=10)
+    except requests.exceptions.RequestException:
+        return None
+
+    if respuesta.status_code != 200:
+        return None
+
+    datos = respuesta.json()
+    resultados = datos.get("results")
+
+    if resultados:
+        return resultados[0]
+
+    return None
+
+def descargar_prevision(latitud, longitud):
+    """
+    Descargamos la previson meteorologica diaria para unas coordenadas
+
+    PArametros: 
+        latitud(float): Latitud de la ciudad
+        longitud(float): Longitud de la ciudad
+    
+    Devuelve:
+        dict: Diccionario JSON devuelto por la API
+        None: Si el codigo HTTP no es 200 o se produce un error de conexion
+    """
+
+    parametros = {
+        "latitude": latitud,
+        "longitude": longitud,
+        "daily": "weather_code,temperature_2m_max_temperature_2m_min,precipitation_sum",
+        "timezone": "auto",
+        "forecast_days": DIAS_PREVISION,
+    }
+
+    try:
+        respuesta = requests.get(URL_PREVISION, params=parametros, timeout=10)
+    except requests.exceptions.RequestException:
+        return None
+
+    if respuesta.status_code != 200:
+        return None
+
+    return respuesta.json()
