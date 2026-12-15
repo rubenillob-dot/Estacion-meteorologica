@@ -7,6 +7,7 @@ matplotlib
 """
 
 import requests
+import matplotlib.pyplot as plt
 
 URL_GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
 URL_PREVISION = "https://api.open-meteo.com/v1/forecast"
@@ -424,6 +425,105 @@ def mostrar_informe(
         print(f"{descripcion}: {', '.join(fechas)}")
 
 
+def color_temperatura(temperatura):
+    """
+    Devuelve el color de la barra segun la temperatura media
+
+    Parametros:
+        temperatura (float): Temperatura media en grados Celsius
+
+    Devuelve:
+        str: Nombre del color para matplotlib
+    """
+    if temperatura >= 30:
+        return "red"
+    elif temperatura >= 20:
+        return "orange"
+    elif temperatura >= 10:
+        return "green"
+    else:
+        return "deepskyblue"
+
+
+def grafico_comparativo(ciudades):
+    """
+    Crea un grafico de barras con la temperatura media semanal de cada ciudad
+    ordenada segun el ranking y lo guarda en comparativa.pngs
+
+    Parametros:
+        ciudades (list): Lista de fichas de ciudades
+
+    Devuelve:
+        None
+    """
+    ciudades_ordenadas = ranking(ciudades)
+    nombres_ciudades = []
+    temperaturas_medias = []
+    colores_barras = []
+
+    for ficha in ciudades_ordenadas:
+        media = temperatura_media(ficha)
+        nombres_ciudades.append(ficha["nombre"])
+        temperaturas_medias.append(media)
+        colores_barras.append(color_temperatura(media))
+
+    plt.figure(figsize=(9, 5))
+    plt.bar(nombres_ciudades, temperaturas_medias, color=colores_barras)
+    plt.title("Temperatura media de la semana por ciudad")
+    plt.ylabel("Temperatura media (°C)")
+    plt.xticks(rotation=15)
+    plt.tight_layout()
+    plt.savefig("comparativa.png")
+
+
+def grafico_detalle(ficha):
+    """
+    Crea el grafico de detalle de una ciudad con las temperaturas maxima y minima
+    en lineas y la lluvia diaria en barras 
+
+    Parametros:
+        ficha (dict): Ficha del top 1 ciudad 
+
+    Devuelve:
+        None
+    """
+    fechas_cortas = []
+    temperaturas_maximas = []
+    temperaturas_minimas = []
+    lluvias_diarias = []
+
+    for dia in ficha["dias"]:
+        fechas_cortas.append(dia["fecha"][:5])
+        temperaturas_maximas.append(dia["tmax"])
+        temperaturas_minimas.append(dia["tmin"])
+        lluvias_diarias.append(dia["lluvia"])
+
+    latitud, longitud = ficha["coordenadas"]
+    if ficha["region"]:
+        ubicacion = f"{ficha['region']}, {ficha['pais']}"
+    else:
+        ubicacion = ficha["pais"]
+    titulo = f"{ficha['nombre']} ({ubicacion}) - {latitud}, {longitud}"
+
+    figura, eje_temperaturas = plt.subplots(figsize=(9, 5))
+    eje_lluvia = eje_temperaturas.twinx()
+
+    # Barras de lluvia 
+    eje_lluvia.bar(fechas_cortas, lluvias_diarias, color="skyblue", alpha=0.35, width=0.5)
+    eje_lluvia.set_ylabel("Lluvia (mm)")
+
+    # Lineas de temperatura maxima y minima 
+    eje_temperaturas.plot(fechas_cortas, temperaturas_maximas, color="red", marker="o", label="Máxima")
+    eje_temperaturas.plot(fechas_cortas, temperaturas_minimas, color="blue", marker="o", label="Mínima")
+    eje_temperaturas.set_ylabel("Temperatura (°C)")
+    eje_temperaturas.set_title(titulo)
+    eje_temperaturas.legend(loc="center left")
+
+    plt.tight_layout()
+    nombre_imagen = f"detalle_{ficha['nombre']}.png"
+    plt.savefig(nombre_imagen)
+
+
 def main():
     """
     Pido ciudades adicionales, consulto la API, proceso los datos y muestroo el informe
@@ -444,7 +544,7 @@ def main():
     )
     print(f"Ciudades a consultar ({len(nombres_ciudades)}): {nombres_ciudades}")
 
-    # Descarga de datos: cada ciudad se hace solo una vez
+    # Descarga de datos de cada ciudad que se hace solo una vez
     ciudades = []
     no_encontradas = []
 
@@ -489,6 +589,11 @@ def main():
         hay_resultados,
         dias_encontrados,
     )
+
+    # Generacion de los dos graficos al final del programa
+    grafico_comparativo(ciudades)
+    grafico_detalle(mas_calida)
+    plt.show()
 
 
 if __name__ == "__main__":
