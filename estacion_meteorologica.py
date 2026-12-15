@@ -205,4 +205,58 @@ def construir_ficha(ciudad, prevision):
     }
     return ficha
 
+def temperatura_media(ficha):
+    """
+    Calcula la temperatura media semanal a partir de la media diaria
+
+    Parametros:
+        ficha(dict): Ficha generada por construir_ficha
+
+    Devuelve
+        float: Temperatura media de la semana redondeada a un deciamal
+    """
+    dias = ficha["dias"]
+    if not dias:
+        return 0.0
+
+    suma_medias = 0.0
+    for dia in dias:
+        media_dia = (dia["tmax"] + dia["tmin"]) / 2
+        suma_medias += media_dia
+    return round(suma_medias / len(dias), 1)
+
+def extremos_semana(ficha):
+    """
+    Calcula la precipitacion total acumulada de toda la semana ppor milimetros
+
+    Parametros:
+        ficha(dict): Ficha de una ciudad generada por construir_ficha
+
+    Devuelve:
+        float: Milimetros de lluvia totales redondeado a un decimal
+    """
+
+    total = 0.0
+    for dia in ficha["dias"]:
+        total += dia["lluvia"]
+
+    return round(total, 1)
+
+def dia_mas_lluvioso(ficha):
+    """
+    Localizo el dia con mayor lluvia acumulado en una semana
+
+    Parametro:
+        ficha(dict): Ficha de una ciudad generada por construir_ficha()
+
+    Devuelve:
+        tuple: Tupla (fecha, lluvia) del dia con mas lluvia y la lluvia redondeada a un decimal     
+    """
+    dias = ficha["dias"]
+    mejor_dia = dias[0]
+
+    for dia in dias:
+        if dia["lluvia"] > mejor_dia["lluvia"]:
+            mejor_dia = dia
+    return (mejor_dia["fecha"], round(mejor_dia["lluvia"], 1))
 
