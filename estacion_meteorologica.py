@@ -132,7 +132,7 @@ def descargar_prevision(latitud, longitud):
     parametros = {
         "latitude": latitud,
         "longitude": longitud,
-        "daily": "weather_code,temperature_2m_max_,temperature_2m_min,precipitation_sum",
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
         "timezone": "auto",
         "forecast_days": DIAS_PREVISION,
     }
@@ -189,7 +189,7 @@ def construir_ficha(ciudad, prevision):
             "tmax": maximas[i],
             "tmin": minimas[i],
             "lluvia": lluvias[i],
-            "tiempo": DESCRIPCION_TIEMPO.get(codigo, "Sin descripcion"),
+            "tiempo": DESCRIPCION_TIEMPO.get(codigo, "Sin descripción"),
         }
         dias.append(registro_dia)
 
@@ -204,3 +204,5 @@ def construir_ficha(ciudad, prevision):
         "dias": dias,
     }
     return ficha
+
+
