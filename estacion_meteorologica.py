@@ -339,3 +339,157 @@ def buscar_dias(ficha, texto):
 
     hay_resultados = len(lista_de_dias) > 0
     return (hay_resultados, lista_de_dias)
+
+def mostrar_informe(
+        ciudades_ordenadas,
+        no_encontradas,
+        texto_busqueda,
+        hay_resultados,
+        dias_encontrados,
+):
+    """
+    Muestra por consola el informe completo de la estacion con aviso, ranking semanal
+    busqueda por el timpo y el resumen final
+
+    Parametros: 
+        ciudades_ordenadas(list): Una ficha ordenada de mayor a menos temperatura media
+        no_encontradas (list): Nombres de las ciudades que no pudieron obtenerse
+        texto_busqueda (str): Un trozo buscado en la ciudad que esta lider del ranking
+        hay_resultados (bool): Dice si hubo coincidencias en buscar_dias()
+        dias_encontrados (list): Lista de diccionarios de dias que coinciden
+
+    Devuelve:
+    None
+    """
+
+    print()
+    for nombre in no_encontradas:
+        print(f"AVISO: no se ha podido obtener la previsión de '{nombre}'")
+
+    print("\nRanking por temperatura media de la semana")
+    for posicion, ficha in enumerate(ciudades_ordenadas,start=1):
+        nombre_col = ficha["nombre"].ljust(24)
+        media = temperatura_media(ficha)
+        minima, maxima = extremos_semana(ficha)
+        lluvia = lluvia_total(ficha)
+        print(
+                f"{posicion}. {nombre_col} "
+                f"media {str(media).ljust(5)} °C | "
+                f"mín {str(minima).ljust(5)} | "
+                f"máx {str(maxima).ljust(5)} | "
+                f"lluvia {lluvia} mm"
+            )
+    mas_calida = ciudades_ordenadas[0]
+    mas_fria = ciudades_ordenadas[-1]
+
+    print()
+    if hay_resultados:
+        fechas_encontradas = []
+        for dia in dias_encontrados:
+            fechas_encontradas.append(dia["fecha"])
+        texto_fechas = ", ".join(fechas_encontradas)
+        print(
+            f"Búsqueda «{texto_busqueda}» en {mas_calida['nombre']}: "
+            f"{len(dias_encontrados)} día(s) -> {texto_fechas}"
+        )
+    else:
+        print(
+            f"No se encontraron días con «{texto_busqueda}» "
+            f"en {mas_calida['nombre']}."
+        )
+
+    # Calculo de la ciudad que mass llueve y el dia que mas ha llovido
+    mas_lluviosa = ciudades_ordenadas[0]
+    for ficha in ciudades_ordenadas:
+        if lluvia_total(ficha) > lluvia_total(mas_lluviosa):
+            mas_lluviosa = ficha
+    fecha_lluvia, mm_lluvia = dia_mas_lluvioso(mas_lluviosa)
+
+    print(
+        f"Obtenidas: {len(ciudades_ordenadas)} | "
+        f"No encontradas: {no_encontradas}"
+    )
+    print(
+        f"\nMás cálida: {mas_calida['nombre']} ({temperatura_media(mas_calida)} °C) | "
+        f"Más fría: {mas_fria['nombre']} ({temperatura_media(mas_fria)} °C)"
+    )
+    print(
+        f"Más lluviosa: {mas_lluviosa['nombre']} ({lluvia_total(mas_lluviosa)} mm) | "
+        f"Día más lluvioso: {fecha_lluvia} ({mm_lluvia} mm)"
+    )
+
+    print(f"\nAgrupacion por tiempo en {mas_calida['nombre']}:")
+    grupos = agrupar_por_tiempo(mas_calida)
+    for descripcion, fechas in grupos.items():
+        print(f"{descripcion}: {', '.join(fechas)}")
+
+
+def main():
+    """
+    Pido ciudades adicionales, consulto la API, proceso los datos y muestroo el informe
+
+    Parametros:
+        No hay
+
+    Devuelve:
+        None
+    """
+    entrada = input(
+        "¿Quieres añadir más ciudades separadas por comas? "
+        "(pulsa Enter para usar solo las iniciales): "
+    )
+    ciudades_extra = normalizar_ciudades(entrada)
+    nombres_ciudades = combinar_ciudades(
+        CIUDADES_INICIALES, ciudades_extra, MAX_CIUDADES
+    )
+    print(f"Ciudades a consultar ({len(nombres_ciudades)}): {nombres_ciudades}")
+
+    # Descarga de datos: cada ciudad se hace solo una vez
+    ciudades = []
+    no_encontradas = []
+
+    for nombre in nombres_ciudades:
+        info_ciudad = buscar_ciudad(nombre)
+        if info_ciudad is None:
+            no_encontradas.append(nombre)
+            continue
+
+        prevision = descargar_prevision(
+            info_ciudad["latitude"], info_ciudad["longitude"]
+        )
+        if prevision is None:
+            no_encontradas.append(nombre)
+            continue
+
+        ficha = construir_ficha(info_ciudad, prevision)
+        ciudades.append(ficha)
+
+    # Control en caso de no poder obtener ninguna ciudad
+    if not ciudades:
+        for nombre in no_encontradas:
+            print(f"No se ha podido obtener la previsión de '{nombre}'")
+        print(
+            "No se ha podido obtener la previsión de ninguna ciudad "
+            "Comprueba tu conexión a internet"
+        )
+        return
+
+    ciudades_ordenadas = ranking(ciudades)
+    mas_calida = ciudades_ordenadas[0]
+
+    texto_busqueda = input(
+        f"Introduce un trozo de tiempo para buscar en {mas_calida['nombre']} : "
+    )
+    hay_resultados, dias_encontrados = buscar_dias(mas_calida, texto_busqueda)
+
+    mostrar_informe(
+        ciudades_ordenadas,
+        no_encontradas,
+        texto_busqueda,
+        hay_resultados,
+        dias_encontrados,
+    )
+
+
+if __name__ == "__main__":
+    main()
