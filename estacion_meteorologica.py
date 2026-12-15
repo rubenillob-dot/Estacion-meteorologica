@@ -227,7 +227,29 @@ def temperatura_media(ficha):
 
 def extremos_semana(ficha):
     """
-    Calcula la precipitacion total acumulada de toda la semana ppor milimetros
+    Obtiene la temperatura mínima más baja y la máxima más alta de la semana
+
+    Parámetros:
+        ficha (dict): Ficha de una ciudad generada por construir_ficha()
+
+    Devuelve:
+        tuple: Tupla (minima, maxima) redondeadas a un decimal
+    """
+    dias = ficha["dias"]
+    minima = dias[0]["tmin"]
+    maxima = dias[0]["tmax"]
+
+    for dia in dias:
+        if dia["tmin"] < minima:
+            minima = dia["tmin"]
+        if dia["tmax"] > maxima:
+            maxima = dia["tmax"]
+
+    return (round(minima, 1), round(maxima, 1))
+
+def lluvia_total(ficha):
+    """
+    Calcula la precipitacion total acumulada de toda la semana en milimetros
 
     Parametros:
         ficha(dict): Ficha de una ciudad generada por construir_ficha
@@ -260,3 +282,60 @@ def dia_mas_lluvioso(ficha):
             mejor_dia = dia
     return (mejor_dia["fecha"], round(mejor_dia["lluvia"], 1))
 
+def agrupar_por_tiempo(ficha):
+    """
+    Agrupa las fechas de una ciudad según la descripción del tiempo
+
+    Parámetros:
+        ficha (dict): Ficha de una ciudad generada por construir_ficha()
+
+    Devuelve:
+        dict: Diccionario donde cada clave es una descripción del tiempo
+        y su valor es la lista de fechas en las que se da
+    """
+    grupos = {}
+
+    for dia in ficha["dias"]:
+        descripcion = dia["tiempo"]
+        if descripcion not in grupos:
+            grupos[descripcion] = []
+        grupos[descripcion].append(dia["fecha"])
+
+    return grupos
+
+def ranking(ciudades):
+    """
+    Ordena las fichas de ciudades de mayor a menor temperatura media semanal
+    sin modificar la lista original
+
+    Parámetros:
+        ciudades (list): Lista de fichas de ciudades
+
+    Devuelve:
+        list: Nueva lista con las fichas ordenadas de la más caliente a la más fría
+    """
+    return sorted(ciudades, key=temperatura_media, reverse=True)
+
+def buscar_dias(ficha, texto):
+    """
+    Busca los días de una ficha cuya descripción del tiempo contenga
+    un fragmento de texto, sin distinguir mayúsculas de minúsculas.
+
+    Parámetros:
+        ficha (dict): Ficha de una ciudad generada por construir_ficha()
+        texto (str): UN trozo de descripción del tiempo para buscar
+
+    Devuelve:
+        tuple: Tupla donde hay_resultados es un booleano y 
+        lista_de_dias contiene los diccionarios de los días que coinciden con la búsqueda
+    """
+    texto_limpio = texto.strip().lower()
+    lista_de_dias = []
+
+    if texto_limpio != "":
+        for dia in ficha["dias"]:
+            if texto_limpio in dia["tiempo"].lower():
+                lista_de_dias.append(dia)
+
+    hay_resultados = len(lista_de_dias) > 0
+    return (hay_resultados, lista_de_dias)
