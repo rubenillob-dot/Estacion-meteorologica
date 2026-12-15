@@ -146,3 +146,61 @@ def descargar_prevision(latitud, longitud):
         return None
 
     return respuesta.json()
+
+def formatear_fecha(fecha_iso):
+    """
+    Convierte la fecha en formato año mes dia a dia mes año
+
+    Parametros:
+        fecha_iso(str): fecha en formato año mes dia
+
+    Devuelve:
+        str: fecha formateada en dia mes año
+    """
+
+    anio, mes, dia = fecha_iso.split("-")
+    return "/".join([dia, mes, anio])
+
+def construir_ficha(ciudad, prevision):
+    """
+    Contruimos la ficha de una ciudad combinando la localizacion y su prevision diaria
+
+    Parametros:
+        ciudad(dict): Diccionario devuelto por buscar_ciudad()
+        prevision(dict): Diccionario devuelto por descargar_prevision()
+
+    Devuelve: 
+        dict: la ficha con las claves de nombre, pais, region, coordenadas y dias
+    """
+
+    diario = prevision["daily"]
+    fechas = diario["time"]
+    codigos = diario["weather_code"]
+    maximas = diario["temperature_2m_max"]
+    minimas = diario["temperature_2m_min"]
+    lluvias = diario["precipitation_sum"]
+
+    dias = []
+
+    for i in range(len(fechas)):
+        codigo = codigos[i]
+        registro_dia = {
+            "fecha": formatear_fecha(fechas[i]),
+            "tmax": maximas[i],
+            "tmin": minimas[i],
+            "lluvia": lluvias[i],
+            "tiempo": DESCRIPCION_TIEMPO.get(codigo, "Sin descripcion"),
+        }
+        dias.append(registro_dia)
+
+    ficha = {
+        "nombre": ciudad["name"],
+        "pais": ciudad.get("country", "Desconocido"),
+        "region": ciudad.get("admin1", ""),
+        "coordenadas": (
+            round(ciudad["latitude"], 2),
+            round(ciudad["longitude"], 2),
+        ),
+        "dias": dias,
+    }
+    return ficha
