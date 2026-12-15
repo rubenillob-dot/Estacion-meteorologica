@@ -97,7 +97,7 @@ def buscar_ciudad(nombre):
     parametros = {
         "name": nombre,
         "count": 1,
-        "languaje": "es",
+        "language": "es",
     }
 
     try:
@@ -132,7 +132,7 @@ def descargar_prevision(latitud, longitud):
     parametros = {
         "latitude": latitud,
         "longitude": longitud,
-        "daily": "weather_code,temperature_2m_max_temperature_2m_min,precipitation_sum",
+        "daily": "weather_code,temperature_2m_max_,temperature_2m_min,precipitation_sum",
         "timezone": "auto",
         "forecast_days": DIAS_PREVISION,
     }
